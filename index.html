@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Focus Timer – Pomodoro & 53/17</title>
+<meta name="claude:search" content="A study focus timer with two methods. Pomodoro runs one 30-minute timer split into 25 minutes of focus and 5 minutes of break. The 53/17 method runs one 70-minute timer split into 53 focus and 17 break. Background and accent colors change when the break starts. Similar to a Pomodoro timer app.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#b3261e;--accent:#ffd7d2}
+html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;min-height:100%;background:var(--bg);color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;transition:background .8s ease;display:flex;justify-content:center}
+body[data-m="p"][data-ph="0"]{--bg:#b3261e;--accent:#ffd7d2}
+body[data-m="p"][data-ph="1"]{--bg:#1b7f4a;--accent:#c8f5da}
+body[data-m="s"][data-ph="0"]{--bg:#1e3a9e;--accent:#cfdcff}
+body[data-m="s"][data-ph="1"]{--bg:#a8560a;--accent:#ffe2b8}
+main{width:100%;max-width:460px;padding:20px 18px 28px;display:flex;flex-direction:column;gap:18px}
+h1{font-size:1.15rem;margin:0;font-weight:600;letter-spacing:.02em;opacity:.95}
+.tabs{display:flex;gap:8px}
+.tabs button{flex:1;padding:12px 8px;border-radius:12px;border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:#fff;font-size:.95rem;font-weight:600;cursor:pointer}
+.tabs button small{display:block;font-weight:400;opacity:.85;margin-top:2px}
+.tabs button[aria-pressed="true"]{background:#fff;color:#222;border-color:#fff}
+.path{display:flex;align-items:center;gap:6px;font-size:.8rem}
+.node{flex:1;text-align:center;padding:8px 4px;border-radius:10px;background:rgba(255,255,255,.12);opacity:.6;transition:.3s}
+.node.on{background:var(--accent);color:#222;opacity:1;font-weight:700}
+.node.done{opacity:.9}
+.arrow{opacity:.6}
+.card{background:rgba(0,0,0,.18);border-radius:22px;padding:26px 16px;text-align:center}
+.phase{font-size:1.05rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:700}
+.clock{font-size:clamp(3.6rem,20vw,5.6rem);font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1;margin:6px 0}
+.sub{font-size:.95rem;opacity:.9}
+.bar{display:flex;gap:4px;margin-top:20px}
+.seg{height:14px;border-radius:7px;background:rgba(255,255,255,.18);overflow:hidden}
+.seg i{display:block;height:100%;width:0;background:#fff}
+.seg.brk i{background:var(--accent)}
+.labels{display:flex;gap:4px;margin-top:6px;font-size:.75rem;opacity:.85}
+.ctrl{display:flex;gap:10px}
+.ctrl button{flex:1;padding:15px;border-radius:14px;border:0;font-size:1.05rem;font-weight:700;cursor:pointer}
+#go{background:#fff;color:#222}
+#reset{background:rgba(255,255,255,.18);color:#fff;flex:.6}
+label{font-size:.85rem;opacity:.9;display:flex;align-items:center;gap:8px;justify-content:center}
+.msg{text-align:center;min-height:1.2em;font-size:.9rem}
+.linked{margin-top:12px;font-size:.88rem;background:rgba(255,255,255,.14);border-radius:10px;padding:8px 10px;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
+.linked b{max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.linked button,.fr button{border:0;border-radius:8px;padding:6px 10px;font-weight:600;cursor:pointer;background:#fff;color:#222;font-size:.8rem}
+#folder{background:rgba(255,255,255,.18);color:#fff;flex:.9}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:20}
+.ov.show{display:flex}
+.sheet{width:100%;max-width:460px;max-height:80%;overflow:auto;background:#fff;color:#222;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+.sheet h2{margin:0 0 4px;font-size:1.1rem}
+.sheet p{margin:0 0 12px;font-size:.85rem;color:#555}
+.fr{border:1px solid #ddd;border-radius:12px;padding:10px;margin-top:8px}
+.fr .nm{font-weight:600;word-break:break-all;font-size:.92rem}
+.fr .meta{font-size:.75rem;color:#666;margin:2px 0 8px}
+.fr .row{display:flex;gap:6px;flex-wrap:wrap}
+.fr button{background:#eee;color:#222}
+.fr button.on{background:#222;color:#fff}
+.add{display:block;width:100%;padding:12px;border-radius:12px;border:2px dashed #999;background:#f6f6f6;font-weight:600;cursor:pointer;text-align:center;font-size:.95rem}
+.close{width:100%;margin-top:14px;padding:12px;border:0;border-radius:12px;background:#222;color:#fff;font-weight:700;font-size:1rem;cursor:pointer}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#b3261e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body data-m="p" data-ph="0">
+<main>
+  <h1>Focus Timer</h1>
+  <div class="tabs" role="group" aria-label="Method">
+    <button id="tp" aria-pressed="true">Pomodoro<small>25 focus + 5 break</small></button>
+    <button id="ts" aria-pressed="false">53 / 17<small>53 focus + 17 break</small></button>
+  </div>
+  <div class="path" aria-label="Pathway">
+    <div class="node on" id="n0">1 · Focus</div><span class="arrow">→</span>
+    <div class="node" id="n1">2 · Break</div><span class="arrow">→</span>
+    <div class="node" id="n2">3 · Done</div>
+  </div>
+  <section class="card">
+    <div class="phase" id="phase">Focus</div>
+    <div class="clock" id="clock">30:00</div>
+    <div class="sub" id="sub">Focus left: 25:00</div>
+    <div class="linked" id="linked"></div>
+    <div class="bar"><div class="seg" id="s0"><i></i></div><div class="seg brk" id="s1"><i></i></div></div>
+    <div class="labels"><span id="l0"></span><span id="l1" style="text-align:right"></span></div>
+  </section>
+  <div class="ctrl"><button id="go">Start</button><button id="reset">Reset</button><button id="folder">📁 Folder</button></div>
+  <label><input type="checkbox" id="demo"> Demo speed (60× faster, to preview colour change)</label>
+  <div class="msg" id="msg"></div>
+</main>
+<div class="ov" id="ov">
+  <div class="sheet">
+    <h2>📁 Study folder</h2>
+    <p>Add files you want to focus on, then link each one to Pomodoro or 53/17.</p>
+    <label class="add" style="opacity:1">+ Add files<input type="file" id="fin" multiple hidden></label>
+    <div id="flist"></div>
+    <button class="close" id="fclose">Done</button>
+  </div>
+</div>
+<script>
+(function(){
+  var M={p:{f:25,b:5},s:{f:53,b:17}};
+  var m='p',running=false,elapsed=0,last=0,timer=null,phase=0,finished=false,ac=null;
+  var $=function(i){return document.getElementById(i)};
+  function fmt(ms){var s=Math.max(0,Math.ceil(ms/1000));var mm=Math.floor(s/60),ss=s%60;return String(mm).padStart(2,'0')+':'+String(ss).padStart(2,'0')}
+  function beep(n){
+    try{
+      ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();
+      for(var i=0;i<n;i++){var o=ac.createOscillator(),g=ac.createGain();o.connect(g);g.connect(ac.destination);
+        var t=ac.currentTime+i*0.35;o.frequency.value=880;g.gain.setValueAtTime(0.2,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.3);o.start(t);o.stop(t+0.3);}
+    }catch(e){}
+  }
+  function render(){
+    var c=M[m],F=c.f*60000,B=c.b*60000,T=F+B;
+    phase=elapsed>=F?1:0;
+    document.body.dataset.m=m;document.body.dataset.ph=phase;
+    $('clock').textContent=fmt(T-elapsed);
+    if(finished){$('phase').textContent='Session complete';$('sub').textContent='Great work!'}
+    else if(phase===0){$('phase').textContent='Focus';$('sub').textContent='Focus left: '+fmt(F-elapsed)}
+    else{$('phase').textContent='Break';$('sub').textContent='Break left: '+fmt(T-elapsed)}
+    $('s0').style.flex=c.f;$('s1').style.flex=c.b;
+    $('s0').firstChild.style.width=Math.min(100,elapsed/F*100)+'%';
+    $('s1').firstChild.style.width=Math.max(0,Math.min(100,(elapsed-F)/B*100))+'%';
+    $('l0').style.flex=c.f;$('l1').style.flex=c.b;
+    $('l0').textContent='Focus '+c.f+'m';$('l1').textContent='Break '+c.b+'m';
+    var st=finished?2:phase;
+    for(var i=0;i<3;i++){var n=$('n'+i);n.className='node'+(i===st?' on':(i<st?' done':''))}
+    $('go').textContent=finished?'Start again':(running?'Pause':(elapsed>0?'Resume':'Start'));
+    document.title=(running?fmt(T-elapsed)+' · ':'')+'Focus Timer';
+    updateLinked();
+  }
+  function tick(){
+    var now=Date.now(),d=now-last;last=now;
+    var k=$('demo').checked?60:1;
+    var c=M[m],F=c.f*60000,T=(c.f+c.b)*60000,prev=elapsed;
+    elapsed+=d*k;
+    if(prev<F&&elapsed>=F&&elapsed<T){beep(2);$('msg').textContent='Focus finished – take your break.'}
+    if(elapsed>=T){elapsed=T;finished=true;running=false;clearInterval(timer);beep(5);$('msg').textContent='Timer complete.'}
+    render();
+  }
+  function start(){
+    if(finished){elapsed=0;finished=false;$('msg').textContent=''}
+    running=true;last=Date.now();clearInterval(timer);timer=setInterval(tick,200);
+    if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}
+    render();
+  }
+  function pause(){running=false;clearInterval(timer);render()}
+  function reset(){running=false;clearInterval(timer);elapsed=0;finished=false;$('msg').textContent='';render()}
+  function setM(x){m=x;$('tp').setAttribute('aria-pressed',x==='p');$('ts').setAttribute('aria-pressed',x==='s');reset()}
+  /* ---- Study folder ---- */
+  var files=[],links={p:null,s:null},db=null,NAMES={p:'Pomodoro',s:'53/17'};
+  try{var sv=JSON.parse(localStorage.getItem('ff-links')||'null');if(sv)links=sv}catch(e){}
+  function saveLinks(){try{localStorage.setItem('ff-links',JSON.stringify(links))}catch(e){}}
+  function findF(id){for(var i=0;i<files.length;i++)if(files[i].id===id)return files[i];return null}
+  function openF(id){var f=findF(id);if(!f)return;var u=URL.createObjectURL(f.blob);var w=window.open(u,'_blank');if(!w){$('msg').textContent='Your browser blocked opening the file. Allow pop-ups for this page.'}}
+  function updateLinked(){
+    var box=$('linked');if(!box)return;box.textContent='';
+    var f=findF(links[m]);
+    if(f){var s=document.createElement('span');s.textContent='📎 Focusing on:';var b=document.createElement('b');b.textContent=f.name;var o=document.createElement('button');o.textContent='Open';o.onclick=function(){openF(f.id)};box.appendChild(s);box.appendChild(b);box.appendChild(o)}
+    else{box.textContent='No file linked to '+NAMES[m]+' – tap 📁 Folder'}
+  }
+  function size(n){return n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB'}
+  function renderFolder(){
+    var L=$('flist');L.textContent='';
+    if(!files.length){var e=document.createElement('p');e.style.marginTop='12px';e.textContent='No files yet.';L.appendChild(e)}
+    files.forEach(function(f){
+      var r=document.createElement('div');r.className='fr';
+      var n=document.createElement('div');n.className='nm';n.textContent=f.name;
+      var mt=document.createElement('div');mt.className='meta';mt.textContent=size(f.size);
+      var row=document.createElement('div');row.className='row';
+      ['p','s'].forEach(function(k){
+        var b=document.createElement('button');var on=links[k]===f.id;
+        b.className=on?'on':'';b.textContent=(on?'✓ ':'Link to ')+NAMES[k];
+        b.onclick=function(){links[k]=on?null:f.id;saveLinks();renderFolder();updateLinked()};
+        row.appendChild(b);
+      });
+      var op=document.createElement('button');op.textContent='Open';op.onclick=function(){openF(f.id)};
+      var rm=document.createElement('button');rm.textContent='Remove';
+      rm.onclick=function(){
+        files=files.filter(function(x){return x.id!==f.id});
+        ['p','s'].forEach(function(k){if(links[k]===f.id)links[k]=null});saveLinks();
+        try{if(db)db.transaction('f','readwrite').objectStore('f').delete(f.id)}catch(e){}
+        renderFolder();updateLinked();
+      };
+      row.appendChild(op);row.appendChild(rm);
+      r.appendChild(n);r.appendChild(mt);r.appendChild(row);L.appendChild(r);
+    });
+  }
+  $('fin').onchange=function(ev){
+    Array.prototype.forEach.call(ev.target.files,function(file){
+      var rec={id:Date.now()+'-'+Math.random().toString(36).slice(2,7),name:file.name,size:file.size,type:file.type,blob:file};
+      files.push(rec);
+      try{if(db)db.transaction('f','readwrite').objectStore('f').put(rec)}catch(e){}
+    });
+    ev.target.value='';renderFolder();
+  };
+  $('folder').onclick=function(){renderFolder();$('ov').classList.add('show')};
+  $('fclose').onclick=function(){$('ov').classList.remove('show')};
+  $('ov').onclick=function(e){if(e.target===$('ov'))$('ov').classList.remove('show')};
+  try{
+    var rq=indexedDB.open('focus-files',1);
+    rq.onupgradeneeded=function(){rq.result.createObjectStore('f',{keyPath:'id'})};
+    rq.onsuccess=function(){db=rq.result;var g=db.transaction('f').objectStore('f').getAll();g.onsuccess=function(){files=g.result||[];renderFolder();updateLinked()}};
+  }catch(e){}
+  $('go').onclick=function(){running?pause():start()};
+  $('reset').onclick=reset;
+  $('tp').onclick=function(){setM('p')};
+  $('ts').onclick=function(){setM('s')};
+  render();
+})();
+</script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script>
+</body>
+</html>
